@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>麻辣楼 POS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b3261e">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: #f4efe9; color: #2b2320;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    overflow: hidden;
+  }
+  button {
+    font: inherit; color: inherit; border: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+  .app { display: grid; grid-template-columns: 1fr 400px; height: 100vh; height: 100dvh; }
+
+  /* ---------- 左边：菜单 ---------- */
+  .left { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    background: #b3261e; color: #fff; padding: 10px 14px;
+  }
+  .logo { font-size: 26px; font-weight: 800; letter-spacing: 2px; margin-right: 10px; }
+  .tab {
+    background: rgba(255,255,255,0.15); color: #fff;
+    font-size: 21px; font-weight: 700; padding: 14px 22px; border-radius: 12px;
+  }
+  .tab.on { background: #fff; color: #b3261e; }
+  .menu-area { flex: 1; overflow-y: auto; padding: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; }
+  .item-btn {
+    background: #fff; border-radius: 14px; padding: 18px 10px; min-height: 110px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 2px 0 #e2d7cc; font-size: 21px; font-weight: 700; text-align: center;
+  }
+  .item-btn .price { color: #b3261e; font-size: 19px; font-weight: 600; }
+  .big-start {
+    width: 100%; min-height: 180px; border-radius: 18px; background: #b3261e; color: #fff;
+    font-size: 32px; font-weight: 800; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+  }
+  .big-start small { font-size: 19px; font-weight: 500; opacity: 0.9; }
+  .grid.sets { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .set-card { min-height: 160px; align-items: flex-start; text-align: left; padding: 20px; }
+  .set-card .inc { font-size: 16px; font-weight: 400; color: #6b5d55; line-height: 1.5; }
+
+  /* ---------- 右边：本单 ---------- */
+  .right { background: #fff; display: flex; flex-direction: column; border-left: 1px solid #e2d7cc; min-height: 0; }
+  .order-head { padding: 14px 16px; font-size: 23px; font-weight: 800; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+  .clear-btn { font-size: 17px; background: #f1ebe5; padding: 8px 14px; border-radius: 10px; font-weight: 600; }
+  .lines { flex: 1; overflow-y: auto; }
+  .empty { color: #a3968e; text-align: center; padding: 50px 20px; font-size: 19px; }
+  .line { display: flex; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #f0ebe6; align-items: flex-start; }
+  .line-main { flex: 1; min-width: 0; }
+  .line-main.tappable { cursor: pointer; }
+  .line-title { font-size: 19px; font-weight: 700; }
+  .line-sub { font-size: 15px; color: #6b5d55; margin-top: 3px; line-height: 1.45; }
+  .line-sub .hint { color: #b3261e; }
+  .line-price { font-size: 19px; font-weight: 700; white-space: nowrap; }
+  .line-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .qty { display: flex; align-items: center; gap: 6px; }
+  .qty button, .del-btn {
+    width: 44px; height: 44px; border-radius: 10px; background: #f1ebe5; font-size: 24px; font-weight: 700;
+  }
+  .qty span { min-width: 28px; text-align: center; font-size: 20px; font-weight: 700; }
+  .del-btn { background: #fbe4e2; color: #b3261e; font-size: 22px; }
+
+  .extras { border-top: 1px solid #eee; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .extra-row { display: flex; align-items: center; justify-content: space-between; font-size: 19px; font-weight: 600; }
+  .note {
+    width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border: 2px solid #e2d7cc;
+    border-radius: 10px; resize: none; height: 56px; user-select: text; -webkit-user-select: text;
+  }
+  .totals { background: #2b2320; color: #fff; padding: 12px 16px; }
+  .t-row { display: flex; justify-content: space-between; font-size: 17px; opacity: 0.8; }
+  .t-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 34px; font-weight: 800; margin-top: 4px; }
+
+  /* ---------- 弹出视窗（一步一步选） ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(30,20,15,0.55);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 20px; width: min(900px, 100%); max-height: 100%;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 16px 22px; border-bottom: 1px solid #eee; }
+  .modal-step { font-size: 15px; color: #8c7d74; }
+  .modal-title { font-size: 26px; font-weight: 800; margin-top: 2px; }
+  .modal-sum { font-size: 16px; color: #b3261e; margin-top: 4px; min-height: 20px; }
+  .modal-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+  .modal-foot { display: flex; gap: 12px; padding: 14px 22px; border-top: 1px solid #eee; }
+  .modal-foot .spacer { flex: 1; }
+  .foot-btn { font-size: 21px; font-weight: 700; padding: 16px 26px; border-radius: 12px; background: #f1ebe5; }
+  .foot-btn.primary { background: #b3261e; color: #fff; padding: 16px 36px; }
+
+  .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .choice {
+    background: #f6f1ec; border: 3px solid transparent; border-radius: 14px; padding: 18px 10px;
+    font-size: 22px; font-weight: 700; min-height: 84px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .choice small { font-size: 16px; font-weight: 500; color: #8c7d74; }
+  .choice.on { border-color: #b3261e; background: #fbe4e2; color: #b3261e; }
+  .item-btn.soldout, .choice.soldout { background: #e4e0dc !important; color: #9a918b !important; border-color: #d6d0ca !important; }
+  .item-btn.soldout .price, .choice.soldout small { color: #9a918b !important; }
+  .tag.fried { background: #ffe0b2; color: #a84300; }
+  .fried-line { color: #a84300; }
+  .out-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 8px; background: #6d6560; color: #fff; font-size: 14px; font-weight: 800; vertical-align: middle; }
+  .stock-sec { margin: 6px 0 14px; }
+  .stock-sec h4 { font-size: 18px; margin: 8px 0; color: #6d6560; }
+  .stock-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stock-btn { min-height: 64px; border-radius: 12px; border: 2px solid #2e7d32; background: #e8f5e9; color: #1b5e20; font-size: 18px; font-weight: 800; padding: 6px; }
+  .stock-btn small { display: block; font-size: 14px; font-weight: 700; }
+  .stock-btn.out { border-color: #9a918b; background: #e4e0dc; color: #6d6560; text-decoration: line-through; }
+  .stock-btn.out small { text-decoration: none; }
+  .sync-line { font-size: 15px; color: #8a7d76; }
+  .sync-line.bad { color: #b3261e; font-weight: 700; }
+  .url-input { width: 100%; font-size: 16px; padding: 12px; border: 2px solid #d6d0ca; border-radius: 10px; user-select: text; -webkit-user-select: text; }
+  .choice .spicy { color: #d9480f; font-size: 15px; }
+  .section-label { font-size: 18px; font-weight: 700; color: #6b5d55; margin: 4px 0 10px; }
+  .section-label + .choices, .pair-rows + .section-label { margin-bottom: 20px; }
+  .pair-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+  .pair { display: flex; gap: 8px; }
+  .pair .choice { flex: 1; min-height: 70px; }
+
+  /* 克数输入 */
+  .weigh-wrap { display: grid; grid-template-columns: 1fr 340px; gap: 22px; }
+  .w-field {
+    background: #f6f1ec; border: 3px solid transparent; border-radius: 14px; padding: 14px 18px;
+    margin-bottom: 12px; text-align: left; width: 100%; display: block;
+  }
+  .w-field.on { border-color: #b3261e; background: #fff; }
+  .w-label { font-size: 18px; font-weight: 700; color: #6b5d55; }
+  .w-value { font-size: 40px; font-weight: 800; margin-top: 2px; }
+  .w-value .unit { font-size: 22px; font-weight: 600; color: #8c7d74; }
+  .w-money { font-size: 18px; color: #b3261e; font-weight: 600; }
+  .w-summary { font-size: 18px; line-height: 1.7; padding: 6px 4px; }
+  .w-summary b { font-size: 24px; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .key { background: #f1ebe5; border-radius: 12px; font-size: 32px; font-weight: 700; height: 72px; }
+  .key.fn { font-size: 20px; background: #e9e1d9; }
+  .warn { color: #b3261e; font-size: 17px; margin-top: 8px; min-height: 22px; }
+  .center { text-align: center; }
+
+  /* ---------- 第 2 步：挂单、结账 ---------- */
+  .topbar .spacer { flex: 1; }
+  .pending-btn { background: #ffd43b; color: #5c3d00; font-size: 20px; font-weight: 800; padding: 14px 18px; border-radius: 12px; }
+  .order-head { padding: 10px 14px; }
+  .label-row { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eee; }
+  .label-btn {
+    flex: 1; text-align: left; background: #f6f1ec; border: 2px dashed #d6c8bb; border-radius: 12px;
+    padding: 10px 12px; font-size: 18px; font-weight: 700; color: #8c7d74; min-height: 52px;
+  }
+  .label-btn.filled { border: 2px solid #b3261e; background: #fff; color: #b3261e; font-size: 24px; }
+  .label-btn.need { border-color: #e03131; color: #e03131; background: #fff5f5; }
+  .all-ta-btn { background: #e7f5ff; color: #1864ab; font-size: 17px; font-weight: 800; padding: 8px 12px; border-radius: 12px; }
+  .all-ta-btn.on { background: #1864ab; color: #fff; }
+  .ta-btn {
+    font-size: 16px; font-weight: 800; padding: 9px 14px; border-radius: 20px; margin-top: 8px;
+    background: #f1ebe5; color: #6b5d55; border: 2px solid transparent;
+  }
+  .ta-btn.on { background: #1864ab; color: #fff; }
+  .qty .ta-btn { width: auto; height: 44px; margin-top: 0; padding: 0 12px; font-size: 16px; border-radius: 10px; }
+  .qty .ta-btn.on { background: #1864ab; color: #fff; }
+  .line-main .ta-btn { margin-top: 6px; padding: 7px 12px; }
+  .line { padding: 10px 12px; }
+  /* 点餐视窗紧凑一点，平板不用滑 */
+  .modal-body .pair-rows { margin-bottom: 14px; gap: 10px; }
+  .modal-body .pair .choice { min-height: 58px; padding: 10px; }
+  .modal-body .section-label { margin: 0 0 8px; }
+  .text-input.label-input { font-size: 34px; font-weight: 800; padding: 10px 16px; }
+  .label-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .label-keys .key { height: 62px; }
+  .label-keys .key.pre { background: #fbe4e2; color: #b3261e; font-size: 28px; }
+  .label-keys .key.wide { grid-column: span 2; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
+  .tag.new { background: #d3f9d8; color: #2b8a3e; }
+  .tag.add { background: #fff3bf; color: #8a6100; }
+  .order-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; padding: 10px; background: #2b2320; }
+  .act-btn { font-size: 23px; font-weight: 800; padding: 18px 8px; border-radius: 14px; }
+  .act-btn.hold { background: #ffd43b; color: #5c3d00; }
+  .act-btn.pay { background: #2f9e44; color: #fff; }
+
+  .overlay.top { z-index: 20; }
+  .modal.narrow { width: min(560px, 100%); }
+  .pin-box { width: min(420px, 100%); }
+  .pin-dots { display: flex; justify-content: center; gap: 16px; margin: 6px 0 4px; }
+  .pin-dots span { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #b3261e; }
+  .pin-dots span.on { background: #b3261e; }
+
+  .text-input {
+    width: 100%; font: inherit; font-size: 26px; padding: 14px 16px; border: 3px solid #e2d7cc; border-radius: 12px;
+    user-select: text; -webkit-user-select: text;
+  }
+  .text-input:focus { outline: none; border-color: #b3261e; }
+  .help { font-size: 16px; color: #8c7d74; margin-top: 10px; }
+
+  .p-row { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #f0ebe6; }
+  .p-no { font-size: 30px; font-weight: 800; width: 80px; }
+  .p-info { flex: 1; min-width: 0; }
+  .p-label { font-size: 20px; font-weight: 700; }
+  .p-meta { font-size: 15px; color: #8c7d74; }
+  .p-total { font-size: 21px; font-weight: 800; white-space: nowrap; }
+  .p-btn { font-size: 18px; font-weight: 700; padding: 14px 16px; border-radius: 10px; background: #f1ebe5; }
+  .p-btn.open { background: #b3261e; color: #fff; }
+
+  .pay-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .pay-due { font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .pay-due small { font-size: 20px; color: #8c7d74; font-weight: 600; }
+  .pay-disc { font-size: 17px; color: #b3261e; }
+  .methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .methods .choice { min-height: 58px; padding: 10px; }
+  .pay-wrap { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+  .pay-wrap .keypad { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pay-wrap .key { height: 60px; }
+  .pay-wrap .w-field { padding: 8px 16px; margin-bottom: 8px; }
+  .pay-wrap .w-value { font-size: 34px; }
+  .quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
+  .quick button { background: #e7f5ff; color: #1864ab; font-size: 20px; font-weight: 800; padding: 14px 4px; border-radius: 12px; }
+  #dlgBox .modal-head { padding: 12px 22px; }
+  #dlgBox .modal-body { padding: 14px 22px; }
+  #dlgBox .modal-foot { padding: 12px 22px; }
+  .change { font-size: 22px; padding: 6px 4px; }
+  .change b { font-size: 34px; color: #2f9e44; }
+  .change.short b { color: #b3261e; }
+  .qr-box { text-align: center; padding: 30px 10px; font-size: 22px; line-height: 1.6; }
+  .qr-box b { font-size: 44px; display: block; }
+  .foot-btn.green { background: #2f9e44; color: #fff; padding: 16px 36px; }
+  .foot-btn.small { font-size: 18px; padding: 12px 18px; }
+
+  .done { text-align: center; padding: 30px 20px 10px; }
+  .done .big { font-size: 30px; font-weight: 800; color: #2f9e44; }
+  .done .chg { font-size: 26px; margin-top: 18px; }
+  .done .chg b { display: block; font-size: 64px; }
+
+  /* ---------- 今日订单 ---------- */
+  .update-btn { position: fixed; left: 16px; bottom: 16px; z-index: 50; background: #2e7d32; color: #fff; font-size: 22px; font-weight: 800; padding: 16px 24px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.25); white-space: nowrap; animation: pulse 1.6s infinite; }
+  .update-btn[hidden] { display: none; }
+  @keyframes pulse { 50% { opacity: .65; } }
+  .set-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #eee; font-size: 19px; }
+  .set-row .grow { flex: 1; }
+  .set-row small { display: block; color: #8a7d76; font-size: 15px; margin-top: 3px; }
+  .orders-btn { background: rgba(255,255,255,0.15); color: #fff; font-size: 20px; font-weight: 800; padding: 14px 18px; border-radius: 12px; }
+  .modal.wide { width: min(1000px, 100%); height: 100%; }
+  .day-nav { display: flex; align-items: center; gap: 10px; }
+  .day-nav .d { font-size: 22px; font-weight: 800; min-width: 220px; text-align: center; }
+  .filters { display: flex; gap: 8px; margin-top: 10px; }
+  .filters .choice { min-height: 48px; padding: 6px 16px; font-size: 18px; flex-direction: row; gap: 6px; }
+  .o-row { display: flex; align-items: center; gap: 14px; padding: 12px 6px; border-bottom: 1px solid #f0ebe6; cursor: pointer; width: 100%; background: none; text-align: left; }
+  .o-row:active { background: #f6f1ec; transform: none; }
+  .o-no { font-size: 26px; font-weight: 800; width: 66px; }
+  .o-time { font-size: 17px; color: #8c7d74; width: 64px; }
+  .o-label { flex: 1; font-size: 20px; font-weight: 700; min-width: 0; }
+  .o-pay { font-size: 16px; color: #6b5d55; width: 90px; }
+  .o-total { font-size: 21px; font-weight: 800; width: 110px; text-align: right; }
+  .st { display: inline-block; font-size: 15px; font-weight: 800; padding: 4px 10px; border-radius: 8px; width: 74px; text-align: center; }
+  .st.paid { background: #d3f9d8; color: #2b8a3e; }
+  .st.open { background: #fff3bf; color: #8a6100; }
+  .st.cancelled { background: #e9ecef; color: #868e96; }
+  .o-row.cancelled .o-total { text-decoration: line-through; color: #a3968e; }
+  .detail { display: grid; grid-template-columns: 1fr 330px; gap: 24px; }
+  .d-item { padding: 10px 0; border-bottom: 1px solid #f0ebe6; display: flex; gap: 10px; }
+  .d-item .n { flex: 1; font-size: 18px; font-weight: 700; }
+  .d-item .s { font-size: 15px; color: #6b5d55; font-weight: 400; margin-top: 2px; }
+  .d-item .p { font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .d-box { background: #f6f1ec; border-radius: 14px; padding: 14px 16px; font-size: 17px; line-height: 1.9; }
+  .d-box .r { display: flex; justify-content: space-between; }
+  .d-box .r.big { font-size: 24px; font-weight: 800; }
+  .d-box hr { border: none; border-top: 1px solid #e2d7cc; margin: 6px 0; }
+  .d-cancel { background: #fff5f5; color: #c92a2a; border-radius: 14px; padding: 12px 16px; font-size: 17px; line-height: 1.7; margin-top: 12px; }
+  .reason-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .foot-btn.danger { background: #fbe4e2; color: #c92a2a; }
+
+  /* 上面一排按钮多了，排紧一点 */
+  .topbar { gap: 8px; padding: 10px 12px; }
+  .logo { font-size: 24px; margin-right: 4px; white-space: nowrap; letter-spacing: 1px; }
+  .tab { font-size: 20px; padding: 14px 16px; white-space: nowrap; }
+  .orders-btn, .pending-btn { font-size: 18px; padding: 14px 14px; white-space: nowrap; flex-shrink: 0; }
+  /* 平板比较窄时，上面那排按钮缩小，“挂单中”才不会被右边挡住 */
+  .topbar { min-width: 0; overflow: hidden; }
+  .tab { flex-shrink: 1; min-width: 0; }
+  @media (max-width: 1180px) {
+    .logo { font-size: 20px; letter-spacing: 0; }
+    .tab { font-size: 18px; padding: 12px 10px; }
+    .orders-btn, .pending-btn { font-size: 17px; padding: 12px 10px; }
+    .topbar { gap: 6px; padding: 10px 8px; }
+  }
+  @media (max-width: 1000px) {
+    .logo { display: none; }
+    .tab { font-size: 17px; padding: 12px 8px; }
+  }
+
+  /* 自选称重加主食 */
+  .staple-cell { position: relative; display: flex; }
+  .staple-cell .choice { flex: 1; }
+  .staple-minus {
+    position: absolute; top: -8px; right: -8px; width: 44px; height: 44px; border-radius: 50%;
+    background: #b3261e; color: #fff; font-size: 26px; font-weight: 800; box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  }
+
+  /* ---------- 日结报表 ---------- */
+  .rp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .card { background: #f6f1ec; border-radius: 14px; padding: 12px 16px; margin-bottom: 14px; }
+  .card h3 { font-size: 19px; margin-bottom: 6px; }
+  .card .r { display: flex; justify-content: space-between; align-items: center; font-size: 17px; line-height: 1.9; }
+  .card .r.big { font-size: 22px; font-weight: 800; }
+  .card .r .muted { color: #8c7d74; font-size: 15px; }
+  .card hr { border: none; border-top: 1px solid #e2d7cc; margin: 6px 0; }
+  .amt-btn { background: #fff; border: 2px solid #d6c8bb; border-radius: 10px; padding: 6px 12px; font-size: 18px; font-weight: 800; min-width: 130px; text-align: right; }
+  .amt-btn.empty { color: #b3261e; border-style: dashed; font-weight: 700; font-size: 16px; }
+  .diff-ok { color: #2f9e44; } .diff-bad { color: #c92a2a; }
+  .warn-box { background: #fff3bf; color: #8a6100; border-radius: 12px; padding: 10px 14px; font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 17px; }
+  .tbl th { font-size: 14px; color: #8c7d74; font-weight: 600; text-align: right; padding: 2px 6px; }
+  .tbl th:first-child, .tbl td:first-child { text-align: left; }
+  .tbl td { padding: 5px 6px; text-align: right; border-top: 1px solid #e9e1d9; }
+  .tbl td.total { font-weight: 800; font-size: 20px; }
+  .tbl td.sub { color: #8c7d74; }
+  .tbl tr.zero td { color: #b8aca4; }
+  .hour { display: grid; grid-template-columns: 110px 1fr 120px; gap: 8px; align-items: center; font-size: 16px; padding: 3px 0; }
+  .hour .bar { height: 18px; background: #b3261e; border-radius: 4px; min-width: 2px; }
+  .hour .v { text-align: right; }
+  .amt-show { font-size: 40px; font-weight: 800; background: #f6f1ec; border-radius: 12px; padding: 8px 16px; margin-bottom: 12px; }
+
+  /* ---------- 备份 ---------- */
+  .big-action { display: block; width: 100%; font-size: 22px; font-weight: 800; padding: 20px; border-radius: 14px; margin-bottom: 10px; background: #2f9e44; color: #fff; }
+  .saved-box { background: #ebfbee; color: #2b8a3e; border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.8; margin-bottom: 10px; }
+  .backup-btn { background: #e7f5ff; color: #1864ab; }
+  .backup-btn .dot { background: #e03131; color: #fff; font-size: 13px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: 2px; }
+  .big-action.grey { background: #f1ebe5; color: #2b2320; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%);
+    background: #2b2320; color: #fff; font-size: 22px; font-weight: 700; padding: 16px 28px; border-radius: 14px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 30;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 左边：菜单 -->
+  <section class="left">
+    <div class="topbar">
+      <div class="logo">麻辣楼</div>
+      <button class="tab on" data-tab="weigh">自选称重</button>
+      <button class="tab" data-tab="soup">汤底</button>
+      <button class="tab" data-tab="set">套餐</button>
+      <button class="tab" data-tab="single">单点</button>
+      <button class="tab" data-tab="staple">主食</button>
+      <div class="spacer"></div>
+      <button class="orders-btn" id="ordersBtn">今日订单</button>
+      <button class="pending-btn" id="pendingBtn">挂单中 (<span id="pendingCount">0</span>)</button>
+    </div>
+    <div class="menu-area" id="menuArea"></div>
+  </section>
+
+  <!-- 右边：本单 -->
+  <aside class="right">
+    <div class="order-head">
+      <div id="orderTitle">新单</div>
+      <button class="clear-btn" id="clearBtn">清空</button>
+    </div>
+    <div class="label-row">
+      <button class="label-btn" id="labelBtn"></button>
+      <button class="all-ta-btn" id="allTaBtn">全部打包</button>
+    </div>
+    <div class="lines" id="lines"></div>
+    <div class="extras">
+      <div class="extra-row">
+        <span>打包盒（RM<span id="boxPrice"></span> 一个）</span>
+        <div class="qty">
+          <button id="boxMinus">−</button>
+          <span id="boxCount">0</span>
+          <button id="boxPlus">+</button>
+        </div>
+      </div>
+      <textarea class="note" id="note" placeholder="备注（会印在厨房单上）"></textarea>
+    </div>
+    <div class="totals">
+      <div class="t-row"><span>小计</span><span id="subtotal">RM0.00</span></div>
+      <div class="t-row"><span>取整</span><span id="rounding">RM0.00</span></div>
+      <div class="t-total"><span>总数</span><span id="total">RM0.00</span></div>
+    </div>
+    <div class="order-actions">
+      <button class="act-btn hold" id="holdBtn">挂单</button>
+      <button class="act-btn pay" id="payBtn">结账</button>
+    </div>
+  </aside>
+</div>
+
+<!-- 弹出视窗 -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-step" id="wizStep"></div>
+      <div class="modal-title" id="wizTitle"></div>
+      <div class="modal-sum" id="wizSum"></div>
+    </div>
+    <div class="modal-body" id="wizBody"></div>
+    <div class="modal-foot" id="wizFoot"></div>
+  </div>
+</div>
+
+<!-- 其他视窗：挂单、挂单列表、结账、完成 -->
+<div class="overlay" id="dlg"><div class="modal" id="dlgBox"></div></div>
+
+<!-- 老板密码 -->
+<div class="overlay top" id="pin">
+  <div class="modal pin-box">
+    <div class="modal-head">
+      <div class="modal-title" id="pinTitle">请输入老板密码</div>
+      <div class="modal-sum" id="pinReason"></div>
+    </div>
+    <div class="modal-body">
+      <div class="pin-dots" id="pinDots"></div>
+      <div class="warn center" id="pinWarn"></div>
+      <div class="keypad" id="pinPad"></div>
+    </div>
+    <div class="modal-foot"><button class="foot-btn" data-pin="cancel">取消</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<button class="update-btn" id="updateBtn" hidden>🔄 有新版本，按这里更新</button>
+<script src="menu.js"></script>
+<script src="db.js"></script>
+<script src="xlsx.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
